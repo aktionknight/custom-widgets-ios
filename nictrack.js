@@ -369,7 +369,11 @@ footer.addSpacer()
 if (completedDays.has(today)) {
   example.addText(footer, "Done", 10, "a4a4ac")
 } else {
-  footer.addButton("✔️", { id: completeTodayAction })
+  
+example.addActionButton(footer, "", completeTodayAction, {
+  symbol: "checkmark",
+  color: "00e038",
+})
 }
 
 widget.refreshAfterDate = new Date(year, month, todayOfMonth + 1)
