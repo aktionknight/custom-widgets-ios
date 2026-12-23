@@ -328,8 +328,9 @@ const monthName = new DateFormatter()
 monthName.dateFormat = "MMM"
 const heading = example.addHeading(widget, monthName.string(now), null)
 heading.addSpacer()
-example.addText(heading, `Max Streak ${maxStreak}`, 10, "a4a4ac")
-example.addText(heading, `Current Streak ${currentStreak}`, 10, "a4a4ac")
+const streaks = example.addColumn(heading, 2)
+example.addText(streaks, `Max Streak ${maxStreak}`, 10, "a4a4ac")
+example.addText(streaks, `Current Streak ${currentStreak}`, 10, "a4a4ac")
 widget.addSpacer()
 
 const width = config.runsInWidget || example.isPreview
@@ -345,7 +346,7 @@ for (let index = 0; index < daysInMonth; index++) {
   let color = "3b3b40"
 
   if (completedDays.has(day)) {
-    color = day === today ? "0a84ff" : "f2f2f7"
+    color = day === today ? "00e038" : "f2f2f7"
   }
 
   canvas.setFillColor(example.makeColor(color))
@@ -368,7 +369,7 @@ footer.addSpacer()
 if (completedDays.has(today)) {
   example.addText(footer, "Done", 10, "a4a4ac")
 } else {
-  footer.addButton("Complete", { id: completeTodayAction })
+  footer.addButton("✔️", { id: completeTodayAction })
 }
 
 widget.refreshAfterDate = new Date(year, month, todayOfMonth + 1)
