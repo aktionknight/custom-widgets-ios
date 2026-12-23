@@ -297,6 +297,7 @@ let completed = false;
 example.identifier = "year"
 const now = new Date()
 const year = now.getFullYear()
+const month = now.getMonth()
 const day = Math.floor(
   (Date.UTC(year, now.getMonth(), now.getDate()) - Date.UTC(year, 0, 1)) / 86400000
 )
