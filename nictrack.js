@@ -288,53 +288,88 @@ const example = {
 
 
 // Run example
-let maxstreak = 0;
-let currstreak = 0;
-let isContinued = false;
-let completed = false;
-
-
 example.identifier = "year"
+
 const now = new Date()
 const year = now.getFullYear()
 const month = now.getMonth()
-const day = Math.floor(
-  (Date.UTC(year, now.getMonth(), now.getDate()) - Date.UTC(year, 0, 1)) / 86400000
-)
-const periods = Math.ceil(
-  (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86400000 / 7
-)
-const current = Math.floor(day / 7)
+const todayOfMonth = now.getDate()
+const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
+const dayMs = 86400000
+const monthStart = Date.UTC(year, month, 1) / dayMs
+const today = monthStart + todayOfMonth - 1
+const completeTodayAction = `complete-${today}`
+
+const saved = example.readState({ completedDays: [] })
+const completedDays = new Set(saved.completedDays)
+
+if (example.actionID === completeTodayAction && !completedDays.has(today)) {
+  completedDays.add(today)
+  example.writeState({ ...saved, completedDays: [...completedDays] })
+}
+
+const days = [...completedDays].filter(day => day <= today).sort((a, b) => a - b)
+let previousDay = -Infinity
+let streak = 0
+let maxStreak = 0
+
+for (const day of days) {
+  streak = day === previousDay + 1 ? streak + 1 : 1
+  maxStreak = Math.max(maxStreak, streak)
+  previousDay = day
+}
+
+const currentStreak = previousDay === today ? streak : 0
+
 const widget = example.createWidget("151517")
 widget.setPadding(12, 12, 12, 12)
-const heading = example.addHeading(widget, String(month), null)
+
+const monthName = new DateFormatter()
+monthName.dateFormat = "MMM"
+const heading = example.addHeading(widget, monthName.string(now), null)
 heading.addSpacer()
-example.addText(heading, "Max Streak " + max(currstreak,maxstreak), 10, "a4a4ac")
+example.addText(heading, `Max Streak ${maxStreak}`, 10, "a4a4ac")
+example.addText(heading, `Current Streak ${currentStreak}`, 10, "a4a4ac")
 widget.addSpacer()
-example.addText(heading, "Current Streak " + currstreak, 10, "a4a4ac")
-const width = example.canvasWidth - 24
+
+const width = config.runsInWidget || example.isPreview
+  ? example.canvasWidth - 24
+  : 117
 const canvas = example.createCanvas(width, 50)
 const columns = 13
 const cell = width / columns
-for (let index = 0; index < periods; index++) {
-  canvas.setFillColor(
-    example.makeColor(
-      index < current ? "f2f2f7" : index === current && completed ? "0a84ff" : "3b3b40"
-    )
-  )
-  canvas.fillEllipse(
-    new Rect(
-      (index % columns) * cell + 1,
-      Math.floor(index / columns) * 10 + 1,
-      Math.min(6, cell - 3),
-      Math.min(6, cell - 3)
-    )
-  )
+const dotSize = Math.min(6, cell - 3)
+
+for (let index = 0; index < daysInMonth; index++) {
+  const day = monthStart + index
+  let color = "3b3b40"
+
+  if (completedDays.has(day)) {
+    color = day === today ? "0a84ff" : "f2f2f7"
+  }
+
+  canvas.setFillColor(example.makeColor(color))
+  canvas.fillEllipse(new Rect(
+    (index % columns) * cell + 1,
+    Math.floor(index / columns) * 10 + 1,
+    dotSize,
+    dotSize
+  ))
 }
+
 example.addCanvasImage(widget, canvas.getImage(), width, 50)
 widget.addSpacer()
-const header = example.addRow(widget, 5)
-example.addText(footer, periods - current, 34, "ffffff", "medium")
-example.addText(footer, "weeks to go", 10, "a4a4ac")
-widget.refreshAfterDate = new Date(year, now.getMonth(), now.getDate() + 1)
+
+const footer = example.addRow(widget, 5)
+const daysLeft = daysInMonth - todayOfMonth
+example.addText(footer, `${daysLeft} ${daysLeft === 1 ? "day" : "days"} to go`, 10, "a4a4ac")
+footer.addSpacer()
+
+if (completedDays.has(today)) {
+  example.addText(footer, "Done", 10, "a4a4ac")
+} else {
+  footer.addButton("Complete", { id: completeTodayAction })
+}
+
+widget.refreshAfterDate = new Date(year, month, todayOfMonth + 1)
 await example.presentWidget(widget, "small")
